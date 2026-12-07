@@ -1,11 +1,40 @@
-import { Calendar, MapPin, PenBox, Verified } from 'lucide-react'
+import { Calendar, MapPin, PenBox, Verified, MessageCircle, UserPlus } from 'lucide-react'
 import moment from 'moment'
 import React from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useSelector } from 'react-redux'
+import { useAuth } from '../context/AuthContext'
+import api from '../api/axios'
+import toast from 'react-hot-toast'
 import InteractionStyleBadges from './InteractionStyleBadges'
 import MessageComfortIndicator from './MessageComfortIndicator'
 import EnergyModeBadge from './EnergyModeBadge'
 
 const UserProfileInfo = ({user, posts, profileId, setShowEdit}) => {
+  const navigate = useNavigate()
+  const currentUser = useSelector((state) => state.user.value)
+  const { getToken } = useAuth()
+
+  const handleMessage = () => {
+    // Always allow messaging anyone (like Instagram/Twitter DMs)
+    navigate(`/messages/${user._id}`)
+  }
+
+  const handleFollow = async () => {
+    try {
+      const { data } = await api.post('/api/user/follow', { id: user._id }, {
+        headers: { Authorization: `Bearer ${await getToken()}` }
+      })
+      if (data.success) {
+        toast.success(data.message)
+        window.location.reload() // Refresh to update follow status
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
   return (
     <div className='relative py-4 px-6 md:px-8 bg-white'>
       <div className='flex flex-col md:flex-row items-start gap-6'>
@@ -29,12 +58,38 @@ const UserProfileInfo = ({user, posts, profileId, setShowEdit}) => {
                         <MessageComfortIndicator comfortLevel={user.message_comfort_level} size='xs' />
                     </div>
                 </div>
-                {/* if user is not on others profile that means he is opening his profile so we will give edit button */}
-                {!profileId && 
-                    <button onClick={()=> setShowEdit(true)} className='flex items-center gap-2 border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-medium transition-colors mt-4 md:mt-0 cursor-pointer'>
-                        <PenBox className='"w-4 h-4'/>
+                {/* Show action buttons only when viewing someone else's profile */}
+                {profileId ? (
+                    <div className='flex gap-2 mt-4 md:mt-0'>
+                        {/* Follow Button */}
+                        <button 
+                            onClick={handleFollow}
+                            disabled={currentUser?.following.includes(user._id)}
+                            className='flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
+                        >
+                            <UserPlus className='w-4 h-4'/>
+                            {currentUser?.following.includes(user._id) ? 'Following' : 'Follow'}
+                        </button>
+                        
+                        {/* Message Button - Always shown (DMs like Instagram/Twitter) */}
+                        <button 
+                            onClick={handleMessage}
+                            className='flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors border border-indigo-600 text-indigo-600 hover:bg-indigo-50 cursor-pointer'
+                        >
+                            <MessageCircle className='w-4 h-4'/>
+                            Message
+                        </button>
+                    </div>
+                ) : (
+                    /* Show Edit button only on own profile */
+                    <button 
+                        onClick={() => setShowEdit(true)} 
+                        className='flex items-center gap-2 border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-medium transition-colors mt-4 md:mt-0 cursor-pointer'
+                    >
+                        <PenBox className='w-4 h-4'/>
                         Edit
-                    </button>}
+                    </button>
+                )}
             </div>
             <p className='text-gray-700 text-sm max-w-md mt-4'>{user.bio}</p>
 

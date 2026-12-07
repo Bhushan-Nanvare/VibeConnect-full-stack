@@ -58,6 +58,8 @@ const InboxItem = ({item}) => {
       case 'post_like':
       case 'follow':
         return <Heart className="w-4 h-4 text-red-500" />
+      case 'post_comment':
+        return <MessageCircle className="w-4 h-4 text-blue-500" />
       default:
         return <MessageCircle className="w-4 h-4 text-gray-400" />
     }
@@ -84,6 +86,8 @@ const InboxItem = ({item}) => {
         return `${actorName} read your message`
       case 'post_like':
         return `${actorName} liked your post`
+      case 'post_comment':
+        return `${actorName} commented on your post`
       case 'follow':
         return `${actorName} started following you`
       default:

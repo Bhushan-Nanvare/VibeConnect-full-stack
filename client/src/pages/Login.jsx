@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
+import { GoogleLogin } from '@react-oauth/google'
 
 const content = {
   login: { title: 'Welcome back', subtitle: 'Sign in to continue to VibeConnect', button: 'Sign in', endpoint: 'login' },
@@ -40,6 +41,28 @@ const Login = () => {
       toast.error(error.response?.data?.message || error.message)
     }
     setLoading(false)
+  }
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setLoading(true)
+    try {
+      const { data } = await api.post('/api/auth/google-login', {
+        credential: credentialResponse.credential
+      })
+      if (data.success) {
+        toast.success(data.message)
+        signIn(data.token)
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to sign in with Google')
+    }
+    setLoading(false)
+  }
+
+  const handleGoogleError = () => {
+    toast.error('Failed to sign in with Google. Please try again.')
   }
 
   return (
@@ -128,6 +151,30 @@ const Login = () => {
               {loading ? 'Please wait...' : content[mode].button}
             </button>
           </form>
+
+          {/* Only show Google Sign-In for login and register modes */}
+          {mode !== 'forgot' && (
+            <>
+              <div className='flex items-center gap-3 my-6'>
+                <div className='flex-1 h-px bg-gray-300'></div>
+                <span className='text-sm text-gray-500'>or</span>
+                <div className='flex-1 h-px bg-gray-300'></div>
+              </div>
+
+              <div className='flex justify-center'>
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  useOneTap={false}
+                  theme="outline"
+                  size="large"
+                  text={mode === 'login' ? 'signin_with' : 'signup_with'}
+                  shape="rectangular"
+                  logo_alignment="left"
+                />
+              </div>
+            </>
+          )}
 
           <p className='text-sm text-center text-gray-600 mt-6'>
             {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}

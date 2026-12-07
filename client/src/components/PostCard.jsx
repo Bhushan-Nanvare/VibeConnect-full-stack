@@ -7,11 +7,15 @@ import { useSelector } from 'react-redux';
 import { useAuth } from '../context/AuthContext'
 import api from '../api/axios'
 import toast from 'react-hot-toast'
+import CommentModal from './CommentModal'
 
 const PostCard = ({post}) => {
 
     const postWithHashtags = post.content.replace(/(#\w+)/g, '<span class="text-indigo-600">$1</span>')
     const [likes, setLikes] = useState(post.likes_count)
+    const [shares, setShares] = useState(post.shares_count || [])
+    const [commentsCount, setCommentsCount] = useState(post.comments_count || 0)
+    const [showCommentModal, setShowCommentModal] = useState(false)
     const currentUser = useSelector((state) => state.user.value)
 
     const { getToken } = useAuth()
@@ -35,6 +39,35 @@ const PostCard = ({post}) => {
         } catch (error) {
             toast.error(error.message)
         }
+    }
+
+    const handleShare = async () => {
+        try {
+            const { data } = await api.post(`/api/post/share`, {postId: post._id}, {headers: { Authorization: `Bearer ${await getToken()}` }})
+
+            if (data.success){
+               toast.success(data.message) 
+               setShares(prev =>{
+                if(prev.includes(currentUser._id)){
+                    return prev.filter(id=> id !== currentUser._id)
+                }else{
+                    return [...prev, currentUser._id]
+                }
+               })
+            }else{
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    const handleCommentClick = () => {
+        setShowCommentModal(true)
+    }
+
+    const handleCommentAdded = () => {
+        setCommentsCount(prev => prev + 1)
     }
 
     const navigate = useNavigate()
@@ -68,17 +101,23 @@ const PostCard = ({post}) => {
                 <Heart className={`w-4 h-4 cursor-pointer ${likes.includes(currentUser._id) && 'text-red-500 fill-red-500'}`} onClick={handleLike}/>
                 <span>{likes.length}</span>
             </div>
-            <div className='flex items-center gap-1'>
+            <div className='flex items-center gap-1 cursor-pointer hover:text-indigo-600 transition-colors' onClick={handleCommentClick}>
                 <MessageCircle className="w-4 h-4"/>
-                <span>{12}</span>
+                <span>{commentsCount}</span>
             </div>
-            <div className='flex items-center gap-1'>
-                <Share2 className="w-4 h-4"/>
-                <span>{7}</span>
+            <div className='flex items-center gap-1 cursor-pointer hover:text-indigo-600 transition-colors' onClick={handleShare}>
+                <Share2 className={`w-4 h-4 ${shares.includes(currentUser._id) && 'text-indigo-600 fill-indigo-600'}`}/>
+                <span>{shares.length}</span>
             </div>
-
         </div>
 
+        {/* Comment Modal */}
+        <CommentModal 
+            post={post}
+            isOpen={showCommentModal}
+            onClose={() => setShowCommentModal(false)}
+            onCommentAdded={handleCommentAdded}
+        />
 
     </div>
   )
